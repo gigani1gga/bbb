@@ -1,0 +1,36 @@
+name: Unpack and publish
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.zip']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip
+        run: |
+          ZIP=$(ls *.zip | head -n 1)
+          unzip -q "$ZIP" -d /tmp/unpacked
+          SRC=$(find /tmp/unpacked -maxdepth 1 -mindepth 1 -type d | head -n 1)
+          rsync -a --exclude='.github' "$SRC"/ ./
+          git rm -q "$ZIP"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test and build site
+        run: |
+          node --test web/tests/*.test.mjs
+          node scripts/build-site.mjs
+          rm -rf docs
+          cp -r _site docs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack The Fischer Man and build site"
+          git push
