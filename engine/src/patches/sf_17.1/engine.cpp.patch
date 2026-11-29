@@ -1,0 +1,31 @@
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -41,6 +41,7 @@
+ #include "types.h"
+ #include "uci.h"
+ #include "ucioption.h"
++#include "fischer.h"
+ 
+ namespace Stockfish {
+ 
+@@ -116,6 +117,20 @@
+ 
+     options.add("UCI_ShowWDL", Option(false));
+ 
++    // FISCHER-MAN: opponent-profiling options
++    options.add("FischerAggression", Option(35, 0, 100, [](const Option& o) {
++        Fischer::set_aggression(int(o));
++        return std::nullopt;
++    }));
++    options.add("AntiHumanContempt", Option(20, 0, 100, [](const Option& o) {
++        Fischer::set_contempt(int(o));
++        return std::nullopt;
++    }));
++    options.add("OpponentMode", Option("GM var BOT var GM var NOOB", "GM", [](const Option& o) {
++        Fischer::set_mode(std::string(o));
++        return std::nullopt;
++    }));
++
+     options.add(  //
+       "SyzygyPath", Option("", [](const Option& o) {
+           Tablebases::init(o);

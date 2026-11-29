@@ -1,0 +1,42 @@
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -49,6 +49,7 @@
+ #include "types.h"
+ #include "uci.h"
+ #include "ucioption.h"
++#include "fischer.h"
+ 
+ namespace Stockfish {
+ 
+@@ -181,6 +182,8 @@
+ }
+ 
+ void Search::Worker::start_searching() {
++    Fischer::set_root(rootPos);  // FISCHER-MAN: remember which colour is us
++
+ 
+     accumulatorStack.reset();
+ 
+@@ -1021,6 +1024,11 @@
+ 
+         ss->moveCount = ++moveCount;
+ 
++        // FISCHER-MAN: flag sharp moves of the root side (before do_move)
++        const bool fischerSharp = Fischer::active()
++                                && pos.side_to_move() == Fischer::root_color()
++                                && Fischer::is_sharp(pos, move);
++
+         if (rootNode && is_mainthread() && nodes > 10000000)
+         {
+             main_manager()->updates.onIter(
+@@ -1223,6 +1231,10 @@
+         // Decrease/increase reduction for moves with a good/bad history
+         r -= ss->statScore * 850 / 8192;
+ 
++        // FISCHER-MAN: search sharp moves deeper
++        if (fischerSharp)
++            r -= Fischer::reduction_relief(1024);
++
+         // Scale up reductions for expected ALL nodes
+         if (allNode)
+             r += r / (depth + 1);

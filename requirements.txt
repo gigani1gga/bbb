@@ -1,0 +1,5 @@
+chess>=1.10
+rich>=13.0
+# optional: Maia human-likeness model
+numpy>=1.24
+onnxruntime>=1.16

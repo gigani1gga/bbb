@@ -1,0 +1,20 @@
+--- a/src/evaluate.cpp
++++ b/src/evaluate.cpp
+@@ -34,6 +34,7 @@
+ #include "types.h"
+ #include "uci.h"
+ #include "nnue/nnue_accumulator.h"
++#include "fischer.h"
+ 
+ namespace Stockfish {
+ 
+@@ -84,6 +85,9 @@
+     v -= v * pos.rule50_count() / 199;
+ 
+     // Guarantee evaluation does not hit the tablebase range
++    // FISCHER-MAN: sharp / anti-human bias (no-op when OpponentMode=BOT)
++    v = Fischer::eval_adjust(pos, v);
++
+     v = std::clamp(v, VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1);
+ 
+     return v;

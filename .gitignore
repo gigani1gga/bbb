@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+engine/build/
+engine/bin/fischer-man*
+data/cache/*.pgn
+data/last_game.pgn
+models/*.onnx
+_site/

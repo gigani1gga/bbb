@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fischer Man - bait the hook</title>
+<script src="coi-serviceworker.js"></script>
+<style>
+:root { --bg:#14161a; --panel:#1d2026; --line:#2d323b; --fg:#e6e8eb; --dim:#8b93a1; --accent:#e0b64a; --good:#6fcf7f; --bad:#ef6b6b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
+header { padding:14px 16px; border-bottom:1px solid var(--line); }
+h1 { margin:0; font-size:20px; letter-spacing:.12em; } h1 span { color:var(--accent); }
+.tag { color:var(--dim); font-size:13px; }
+main { display:grid; gap:12px; padding:12px; grid-template-columns:minmax(300px,520px) minmax(300px,1fr); max-width:1200px; margin:0 auto; }
+@media (max-width:860px) { main { grid-template-columns:1fr; } }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+.panel h2 { margin:0 0 6px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+#board { display:grid; grid-template-columns:repeat(8,1fr); width:100%; aspect-ratio:1; border-radius:6px; overflow:hidden; user-select:none; }
+.sq { position:relative; display:flex; align-items:center; justify-content:center; font-size:min(8.2vw,46px); line-height:1; cursor:pointer; }
+.sq.light { background:#b9a98a; } .sq.dark { background:#7a6a4f; }
+.sq.last { box-shadow:inset 0 0 0 100px rgba(224,182,74,.35); } .sq.sel { box-shadow:inset 0 0 0 100px rgba(111,207,127,.45); }
+.sq.target::after { content:''; position:absolute; width:26%; height:26%; border-radius:50%; background:rgba(0,0,0,.35); }
+.sq.wp { color:#fff; text-shadow:0 0 2px #000,0 0 2px #000; } .sq:not(.wp) { color:#111; }
+.sq::before { content:attr(data-label); position:absolute; left:2px; bottom:0; font-size:9px; color:rgba(0,0,0,.55); }
+.controls { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+.controls label { display:flex; flex-direction:column; font-size:12px; color:var(--dim); gap:2px; }
+.controls select,.controls input[type=range] { width:100%; }
+select,button { background:#272b33; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+button { cursor:pointer; } button.go { background:var(--accent); color:#111; border-color:var(--accent); font-weight:700; }
+.row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center; }
+.mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; } .dim { color:var(--dim); } .cyan { color:#5fd0e0; } .good { color:var(--good); margin-top:6px; } .alert { color:var(--bad); font-weight:700; }
+.prof { display:inline-block; padding:2px 10px; border-radius:4px; font-weight:700; margin-right:8px; background:#444; }
+.prof.NOOB { background:#2f7d3f; } .prof.HUMAN { background:#b58a1f; } .prof.BOT { background:#b13a3a; }
+table { width:100%; border-collapse:collapse; font-size:13px; } th { text-align:left; color:var(--dim); font-weight:500; } td,th { padding:2px 6px 2px 0; } tr.pick { color:var(--good); font-weight:600; }
+#status { min-height:1.4em; } #moves { font-size:13px; word-break:break-word; }
+a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>THE <span>FISCHER</span> MAN</h1>
+  <div class="tag">Adaptive, opponent-profiling chess engine - the Hook reads you, the Bait sets the trap. Runs entirely in your browser.</div>
+</header>
+<main>
+  <section>
+    <div id="board"></div>
+    <div class="panel" style="margin-top:12px"><h2>Status</h2><div id="status"></div><div id="score" class="mono dim"></div></div>
+    <div class="panel" style="margin-top:12px"><h2>Moves</h2><div id="moves" class="mono"></div></div>
+  </section>
+  <section style="display:grid;gap:12px;align-content:start">
+    <div class="panel">
+      <h2>Match</h2>
+      <div class="controls">
+        <label>Mode<select id="mode"><option value="fm-vs-sf">The Fischer Man vs Stockfish</option><option value="human-vs-fm">You vs The Fischer Man</option></select></label>
+        <label>Fischer Man plays<select id="color"><option value="w">White</option><option value="b">Black</option><option value="alt">Alternate</option></select></label>
+        <label class="sf-only">Stockfish strength: <b id="elo-val"></b><input id="elo" type="range" min="1320" max="3200" step="10" value="1500"></label>
+        <label class="sf-only">Stockfish think time <b id="sfms-val"></b><input id="sfms" type="range" min="50" max="2000" step="50" value="300"></label>
+        <label>Fischer Man think time <b id="think-val"></b><input id="think" type="range" min="100" max="2000" step="50" value="400"></label>
+        <label>FischerAggression <b id="aggr-val"></b><input id="aggr" type="range" min="0" max="100" value="35"></label>
+        <label>Force profile<select id="force"><option value="auto">Auto (Hook decides)</option><option value="NOOB">NOOB</option><option value="HUMAN">GM / HUMAN</option><option value="BOT">BOT</option></select></label>
+        <label>Max plies<select id="maxplies"><option>80</option><option selected>160</option><option>300</option></select></label>
+      </div>
+      <div class="row">
+        <label class="sf-only"><input id="fakeclock" type="checkbox"> give Stockfish a human-looking clock</label>
+        <label><input id="auto" type="checkbox"> auto-play next game</label>
+      </div>
+      <div class="row"><button id="start" class="go">Start game</button><button id="stop">Stop</button></div>
+      <div class="dim" id="engine-info" style="margin-top:8px;font-size:12px"></div>
+    </div>
+    <div class="panel"><h2>The Hook - opponent profiler</h2><div id="hook"></div></div>
+    <div class="panel"><h2>The Bait - candidate moves (cp, Fischer Man's view)</h2><div id="bait"></div></div>
+    <div class="panel dim" style="font-size:12px">
+      Stockfish 17+ engine via <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3). The browser build runs plain Stockfish; the
+      Hook, the expected-value Bait and a JS sharpness bias run on top. The native C++ fork (FischerAggression / AntiHumanContempt / OpponentMode) is built from the repo with <code>make engine</code>.
+    </div>
+  </section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
