@@ -1,0 +1,6 @@
+unzip the-fischer-man.zip && cd the-fischer-man
+git init -b main
+git add .
+git commit -m "Initial commit: The Fischer Man"
+git remote add origin https://github.com/YOUR_USERNAME/the-fischer-man.git
+git push -u origin main
